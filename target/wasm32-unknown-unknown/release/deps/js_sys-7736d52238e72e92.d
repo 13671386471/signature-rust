@@ -1,0 +1,10 @@
+C:\Users\tempuser1\WorkBuddy\2026-06-25-16-55-03\handwrite-wasm-rs\target\wasm32-unknown-unknown\release\deps\js_sys-7736d52238e72e92.d: C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\lib.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\mod.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\queue.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\task\singlethread.rs
+
+C:\Users\tempuser1\WorkBuddy\2026-06-25-16-55-03\handwrite-wasm-rs\target\wasm32-unknown-unknown\release\deps\libjs_sys-7736d52238e72e92.rlib: C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\lib.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\mod.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\queue.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\task\singlethread.rs
+
+C:\Users\tempuser1\WorkBuddy\2026-06-25-16-55-03\handwrite-wasm-rs\target\wasm32-unknown-unknown\release\deps\libjs_sys-7736d52238e72e92.rmeta: C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\lib.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\mod.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\queue.rs C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\task\singlethread.rs
+
+C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\lib.rs:
+C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\mod.rs:
+C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\queue.rs:
+C:\Users\tempuser1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\js-sys-0.3.103\src\futures\task\singlethread.rs:

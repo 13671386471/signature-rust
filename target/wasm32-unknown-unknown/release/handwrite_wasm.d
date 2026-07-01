@@ -1,0 +1,1 @@
+C:\Users\tempuser1\WorkBuddy\2026-06-25-16-55-03\handwrite-wasm-rs\target\wasm32-unknown-unknown\release\handwrite_wasm.wasm: C:\Users\tempuser1\WorkBuddy\2026-06-25-16-55-03\handwrite-wasm-rs\src\lib.rs

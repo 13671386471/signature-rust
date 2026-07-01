@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Rust 版 HandWrite WASM - 功能验证</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "Microsoft YaHei", sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      width: 100%;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header h1 { font-size: 18px; font-weight: 600; }
+    .badge {
+      background: rgba(255,255,255,0.2);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+    .canvas-wrapper {
+      position: relative;
+      border-bottom: 1px solid #e8e8e8;
+      background: #fafafa;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      touch-action: none;
+    }
+    .canvas-bg { position: relative; z-index: 1; }
+    .canvas-fg {
+      position: absolute;
+      top: 0; left: 0;
+      z-index: 2;
+    }
+    .controls {
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .controls label {
+      font-size: 13px;
+      color: #555;
+      white-space: nowrap;
+    }
+    .controls input[type="color"] {
+      width: 36px; height: 36px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      cursor: pointer;
+      padding: 2px;
+    }
+    .controls input[type="range"] {
+      width: 100px;
+    }
+    .controls input[type="text"] {
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      width: 150px;
+    }
+    .btn {
+      padding: 8px 16px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: #667eea; color: #667eea; }
+    .btn.active { background: #667eea; color: #fff; border-color: #667eea; }
+    .btn.danger:hover { border-color: #e74c3c; color: #e74c3c; }
+    .btn.primary { background: #667eea; color: #fff; border-color: #667eea; }
+    .btn.primary:hover { background: #5a6fd6; }
+    .btn.success { background: #27ae60; color: #fff; border-color: #27ae60; }
+    .btn.success:hover { background: #219a52; }
+    .stats {
+      padding: 12px 24px;
+      display: flex;
+      gap: 24px;
+      font-size: 13px;
+      color: #888;
+      border-top: 1px solid #f0f0f0;
+    }
+    .stats span { font-weight: 600; color: #333; }
+    .svg-preview {
+      padding: 16px 24px;
+      border-top: 1px solid #f0f0f0;
+      max-height: 300px;
+      overflow: auto;
+    }
+    .svg-preview h3 {
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 8px;
+    }
+    .svg-preview pre {
+      background: #f8f9fa;
+      border: 1px solid #eee;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 11px;
+      overflow-x: auto;
+      max-height: 200px;
+    }
+    .separator {
+      width: 1px;
+      height: 24px;
+      background: #e0e0e0;
+    }
+    .warn {
+      background: #fff3cd;
+      color: #856404;
+      padding: 8px 24px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🦀 Rust WASM 手写签名验证</h1>
+    <span class="badge">v1.0 — Rust重构版</span>
+  </div>
+
+  <!-- 状态提示 -->
+  <div id="loading-bar" class="warn">⏳ 正在加载 WASM 模块...</div>
+
+  <!-- 画布区域（模拟 Vue 组件的双层 Canvas 结构） -->
+  <div class="canvas-wrapper" id="canvas-wrapper">
+    <canvas id="bg-canvas" class="canvasId canvasIdBg canvas-bg" width="800" height="400"></canvas>
+    <canvas id="fg-canvas" class="canvas-fg" width="800" height="400"></canvas>
+  </div>
+
+  <!-- 工具栏 -->
+  <div class="controls" id="toolbar" style="display:none;">
+    <label>
+      <input type="color" id="pen-color" value="#000000">
+      画笔颜色
+    </label>
+    <label>
+      <input type="range" id="pen-width" min="0.5" max="8" step="0.5" value="2">
+      笔宽 <span id="pen-width-val">2</span>
+    </label>
+    <span class="separator"></span>
+    <button class="btn" id="btn-draw" onclick="setMode('draw')">✏️ 书写模式</button>
+    <button class="btn" id="btn-erase" onclick="setMode('erase')">🧹 橡皮擦</button>
+    <span class="separator"></span>
+    <button class="btn danger" onclick="clearAll()">🗑️ 清空</button>
+    <button class="btn" onclick="doReset()">↩️ 重置</button>
+    <span class="separator"></span>
+    <input type="text" id="water-text" placeholder="水印文字（默认：请在此处签名）" value="请在此处签名" style="width:180px;">
+    <button class="btn" onclick="drawWater()">💧 绘制水印</button>
+    <span class="separator"></span>
+    <button class="btn success" onclick="exportSVG()">📥 导出 SVG</button>
+  </div>
+
+  <!-- 状态统计 -->
+  <div class="stats" id="stats" style="display:none;">
+    <div>笔迹段数: <span id="stat-strokes">0</span></div>
+    <div>当前段点数: <span id="stat-points">0</span></div>
+    <div>模式: <span id="stat-mode">书写</span></div>
+    <div>WASM 文件大小: <span id="stat-size">-</span></div>
+  </div>
+
+  <!-- SVG 预览 -->
+  <div class="svg-preview" id="svg-section" style="display:none;">
+    <h3>📄 导出 SVG 预览</h3>
+    <pre id="svg-output"></pre>
+  </div>
+</div>
+
+<script type="module">
+  // ==========================================
+  // 加载 WASM 模块
+  // ==========================================
+  import init, { DJHandWrite } from './handwrite_wasm.js';
+
+  const loadingBar = document.getElementById('loading-bar');
+  const toolbar = document.getElementById('toolbar');
+  const statsDiv = document.getElementById('stats');
+  const statSize = document.getElementById('stat-size');
+
+  async function bootstrap() {
+    try {
+      loadingBar.textContent = '⏳ 正在下载并编译 WASM 模块...';
+      await init();
+      loadingBar.textContent = '✅ WASM 模块加载成功！可开始测试';
+      loadingBar.style.background = '#d4edda';
+      loadingBar.style.color = '#155724';
+      toolbar.style.display = '';
+      statsDiv.style.display = '';
+
+      // 显示 WASM 文件大小
+      const wasmUrl = new URL('./handwrite_wasm_bg.wasm', import.meta.url);
+      try {
+        const resp = await fetch(wasmUrl, { method: 'HEAD' });
+        const size = parseInt(resp.headers.get('content-length') || '0');
+        statSize.textContent = (size / 1024).toFixed(1) + ' KB';
+      } catch(e) {
+        statSize.textContent = '56 KB（预估）';
+      }
+
+      initHandWrite();
+    } catch (err) {
+      loadingBar.textContent = '❌ WASM 加载失败: ' + err.message + '。请确保通过 HTTP 服务器打开此页面（如 npx serve test/）';
+      loadingBar.style.background = '#f8d7da';
+      loadingBar.style.color = '#721c24';
+      console.error('WASM init error:', err);
+    }
+  }
+
+  // ==========================================
+  // 初始化手写组件（参照 Vue 组件用法）
+  // ==========================================
+  let handWrite;
+  let currentMode = 'draw'; // 'draw' | 'erase'
+  let isDrawing = false;
+
+  const fgCanvas = document.getElementById('fg-canvas');
+  const bgCanvas = document.getElementById('bg-canvas');
+  const fgCtx = fgCanvas.getContext('2d');
+  const bgCtx = bgCanvas.getContext('2d');
+
+  function initHandWrite() {
+    handWrite = new DJHandWrite();
+
+    // 设置配置 — 与 Vue 组件中的用法一致
+    handWrite.set_config({
+      color: '#000000',
+      pen_width: 2,
+      canvas_width: fgCanvas.width,
+      canvas_height: fgCanvas.height,
+    });
+
+    // 绘制底稿水印
+    drawWaterBg();
+
+    // 绑定事件
+    bindCanvasEvents();
+
+    // 绑定 UI 事件
+    bindUIEvents();
+
+    updateStats();
+  }
+
+  // ==========================================
+  // 水印绘制（参照原 Vue 组件）
+  // ==========================================
+  function drawWaterBg() {
+    const text = document.getElementById('water-text').value || '请在此处签名';
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+    // draw_water_text 接受参数，直接在 DOM 中的 .canvasIdBg 元素上绘制
+    handWrite.draw_water_text(text);
+  }
+
+  function drawWater() {
+    const text = document.getElementById('water-text').value || '请在此处签名';
+    // 手动清背景 + draw_water_text（会查找 .canvasIdBg 或 #bg-canvas 元素）
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    handWrite.draw_water_text(text);
+  }
+
+  // ==========================================
+  // Canvas 事件绑定（支持鼠标 + 触控）
+  // ==========================================
+  function getCanvasPos(e) {
+    const rect = fgCanvas.getBoundingClientRect();
+    const scaleX = fgCanvas.width / rect.width;
+    const scaleY = fgCanvas.height / rect.height;
+
+    let clientX, clientY;
+    if (e.touches && e.touches.length > 0) {
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else if (e.changedTouches && e.changedTouches.length > 0) {
+      clientX = e.changedTouches[0].clientX;
+      clientY = e.changedTouches[0].clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY
+    };
+  }
+
+  function bindCanvasEvents() {
+    fgCanvas.addEventListener('mousedown', onStart);
+    fgCanvas.addEventListener('mousemove', onMove);
+    fgCanvas.addEventListener('mouseup', onEnd);
+    fgCanvas.addEventListener('mouseleave', onEnd);
+    fgCanvas.addEventListener('touchstart', onStart, { passive: false });
+    fgCanvas.addEventListener('touchmove', onMove, { passive: false });
+    fgCanvas.addEventListener('touchend', onEnd);
+    fgCanvas.addEventListener('touchcancel', onEnd);
+  }
+
+  function onStart(e) {
+    e.preventDefault();
+    isDrawing = true;
+    const pos = getCanvasPos(e);
+
+    if (currentMode === 'erase') {
+      handWrite.erase_storage(pos.x, pos.y, fgCtx);
+    } else {
+      handWrite.w_insert_point(pos.x, pos.y);
+      // 增量渲染：清屏重绘
+      fgCtx.clearRect(0, 0, fgCanvas.width, fgCanvas.height);
+      handWrite.draw(fgCtx);
+    }
+
+    updateStats();
+  }
+
+  function onMove(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+    const pos = getCanvasPos(e);
+
+    if (currentMode === 'erase') {
+      handWrite.erase_storage(pos.x, pos.y, fgCtx);
+    } else {
+      handWrite.w_insert_point(pos.x, pos.y);
+      fgCtx.clearRect(0, 0, fgCanvas.width, fgCanvas.height);
+      handWrite.draw(fgCtx);
+    }
+
+    updateStats();
+  }
+
+  function onEnd(e) {
+    if (!isDrawing) return;
+    isDrawing = false;
+    const pos = getCanvasPos(e);
+
+    if (currentMode !== 'erase') {
+      // 结束当前笔迹段
+      handWrite.z_end(pos.x, pos.y);
+      fgCtx.clearRect(0, 0, fgCanvas.width, fgCanvas.height);
+      handWrite.draw(fgCtx);
+    }
+
+    updateStats();
+  }
+
+  // ==========================================
+  // 工具栏操作
+  // ==========================================
+  window.setMode = function(mode) {
+    currentMode = mode;
+    document.getElementById('btn-draw').classList.toggle('active', mode === 'draw');
+    document.getElementById('btn-erase').classList.toggle('active', mode === 'erase');
+    document.getElementById('stat-mode').textContent = mode === 'draw' ? '书写' : '橡皮擦';
+  };
+
+  window.clearAll = function() {
+    handWrite.clear();
+    fgCtx.clearRect(0, 0, fgCanvas.width, fgCanvas.height);
+    updateStats();
+  };
+
+  window.doReset = function() {
+    handWrite.reset();
+    fgCtx.clearRect(0, 0, fgCanvas.width, fgCanvas.height);
+    handWrite.draw(fgCtx);
+    updateStats();
+  };
+
+  window.drawWater = drawWater;
+
+  window.exportSVG = function() {
+    const svg = handWrite.export_svg();
+    document.getElementById('svg-section').style.display = '';
+    document.getElementById('svg-output').textContent = svg;
+  };
+
+  // ==========================================
+  // UI 响应式绑定
+  // ==========================================
+  function bindUIEvents() {
+    const penColor = document.getElementById('pen-color');
+    const penWidth = document.getElementById('pen-width');
+    const penWidthVal = document.getElementById('pen-width-val');
+
+    penColor.addEventListener('input', () => {
+      handWrite.set_config_pen_color(penColor.value);
+    });
+
+    penWidth.addEventListener('input', () => {
+      const w = parseFloat(penWidth.value);
+      penWidthVal.textContent = w;
+      handWrite.set_config_pen_width(w);
+    });
+  }
+
+  // ==========================================
+  // 状态更新
+  // ==========================================
+  function updateStats() {
+    document.getElementById('stat-strokes').textContent = handWrite.stroke_count();
+    document.getElementById('stat-points').textContent = handWrite.current_points_count();
+  }
+
+  // 启动
+  bootstrap();
+</script>
+</body>
+</html>
