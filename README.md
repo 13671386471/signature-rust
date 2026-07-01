@@ -95,3 +95,39 @@ handwrite.clear();
 - 无堆内存泄漏（自动 Drop）
 - 更清晰的代码结构
 - 生成的 WASM 体积更小
+```
+handwrite-wasm-rs/
+├── Cargo.toml              # Rust 项目配置
+├── LICENSE                 # MIT License
+├── README.md               # 使用文档
+├── src/
+│   └── lib.rs              # 核心源码 (~460 行)
+└── pkg/                    # wasm-pack 构建产物
+    ├── handwrite_wasm.js        # JS 绑定 (18 KB)
+    ├── handwrite_wasm.d.ts      # TypeScript 声明
+    ├── handwrite_wasm_bg.wasm   # WASM 二进制 (56 KB)
+    └── package.json             # npm 包元数据
+```
+```
+cd handwrite-wasm-rs
+npx wasm-pack build --target web     # 构建
+npx wasm-pack build --target bundler # 或用于 webpack/vite
+```
+
+target/ 是 Rust/Cargo 的编译输出目录，类似于 Node.js 项目中的 node_modules/ 或 Webpack 项目的 dist/。
+
+在 handwrite-wasm-rs 项目中：
+
+目录	作用	是否保留
+target/	Cargo 编译中间产物（依赖编译缓存、中间 .rlib、调试信息等）	❌ 可删除，cargo clean 即可清空
+pkg/	wasm-pack 最终可分发产物（.wasm + .js + .d.ts + package.json）	✅ 这是真正的输出，需要保留
+两者关系：
+
+src/lib.rs  ──cargo──▶  target/wasm32-unknown-unknown/release/*.wasm
+                              │
+                              ▼ (wasm-pack 包装)
+                        pkg/handwrite_wasm_bg.wasm
+                        pkg/handwrite_wasm.js
+                        pkg/handwrite_wasm.d.ts
+                        pkg/package.json
+target/ 体积通常很大（几百 MB）但都是编译缓存，实际使用时只需关注 pkg/ 目录中的 4 个文件即可。

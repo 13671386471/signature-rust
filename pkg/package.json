@@ -1,0 +1,24 @@
+{
+  "name": "handwrite-wasm",
+  "type": "module",
+  "collaborators": [
+    "zhangwei <zhang_wei@dianju.cn>"
+  ],
+  "description": "Handwriting signature component compiled to WebAssembly - rewritten in Rust",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "files": [
+    "handwrite_wasm_bg.wasm",
+    "handwrite_wasm.js",
+    "handwrite_wasm.d.ts"
+  ],
+  "main": "handwrite_wasm.js",
+  "types": "handwrite_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
